@@ -1,4 +1,5 @@
 import { usersApi } from "@/api/users";
+import { useAuthStore } from "@/auth/useAuth";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -107,6 +108,7 @@ const profileUpdateSchema = z.object({
 
 const AccountCredentialsForm: React.FC<AccountCredentialsForm> = ({ user }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { loadCurrentUser } = useAuthStore();
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -116,13 +118,11 @@ const AccountCredentialsForm: React.FC<AccountCredentialsForm> = ({ user }) => {
       full_name: user?.full_name || "",
       username: user?.username || "",
     },
-    resetOptions: {},
   });
 
   if (!user) return null;
 
   const handleSubmit = async (data: z.infer<typeof formSchema>) => {
-    console.log("🚀 ~ handleSubmit ~ data:", data);
     try {
       setIsSubmitting(true);
       const updatePassword = passwordChangeSchema.safeParse({
@@ -140,27 +140,39 @@ const AccountCredentialsForm: React.FC<AccountCredentialsForm> = ({ user }) => {
           new_password: updatePassword.data.confirm_password,
         };
         const resp = await usersApi.updatePassword(updateData);
-        form.resetDefaultValues({
-          old_password: "",
-          new_password: "",
-          confirm_password: "",
-          full_name: resp.data.full_name ?? "",
-          username: resp.data.username ?? "",
-        });
+        form.reset(
+          {
+            old_password: "",
+            new_password: "",
+            confirm_password: "",
+            full_name: resp.data.full_name ?? "",
+            username: resp.data.username ?? "",
+          },
+          { keepDefaultValues: false },
+        );
         toast.success("Password updated successfully");
       }
 
-      if (updateProfile.success) {
+      if (
+        updateProfile.success &&
+        (updateProfile.data.full_name !== user.full_name ||
+          updateProfile.data.username !== user.username)
+      ) {
         const resp = await usersApi.updateMe({
           full_name: updateProfile.data.full_name,
           username: updateProfile.data.username,
         });
-        form.resetDefaultValues({
-          ...form.getValues(),
-          full_name: resp.data.full_name ?? "",
-          username: resp.data.username ?? "",
-        });
+        form.reset(
+          {
+            full_name: resp.data.full_name ?? "",
+            username: resp.data.username ?? "",
+          },
+          { keepDefaultValues: false },
+        );
+        await loadCurrentUser();
+        toast.success("Profile updated successfully");
       }
+
       form.clearErrors();
     } catch (err) {
       const apiError = err as {
@@ -196,7 +208,7 @@ const AccountCredentialsForm: React.FC<AccountCredentialsForm> = ({ user }) => {
                       {...field}
                       id="old-password"
                       aria-invalid={fieldState.invalid}
-                      autoComplete="off"
+                      autoComplete="new-password"
                     />
                     {fieldState.invalid && (
                       <FieldError errors={[fieldState.error]} />
@@ -291,7 +303,11 @@ const AccountCredentialsForm: React.FC<AccountCredentialsForm> = ({ user }) => {
               {isSubmitting ? <Spinner data-icon="inline-start" /> : <Save />}
               {isSubmitting ? "Saving..." : "Save"}
             </Button>
-            <Button variant="secondary" onClick={() => form.reset()}>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => form.reset({})}
+            >
               <RotateCcw data-icon="inline-start" />
               Reset
             </Button>

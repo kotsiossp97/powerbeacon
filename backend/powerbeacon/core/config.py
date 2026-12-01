@@ -1,9 +1,20 @@
+import tomllib
+from pathlib import Path
+
 from pydantic_settings import BaseSettings
+
+
+def _read_app_version() -> str:
+    pyproject_path = Path(__file__).resolve().parents[2] / "pyproject.toml"
+    with pyproject_path.open("rb") as pyproject_file:
+        pyproject = tomllib.load(pyproject_file)
+
+    return pyproject["project"]["version"]
 
 
 class Settings(BaseSettings):
     # Version
-    app_version: str = "1.0.7"
+    app_version: str = _read_app_version()
 
     # Database
     db_url: str = "postgresql+psycopg2://powerbeacon:changeMe@db:5432/powerbeacon"

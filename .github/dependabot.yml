@@ -19,10 +19,10 @@ updates:
       - dependency-type: "production" # Ignore dev deps
     ignore:
       - dependency-name: "*"
-        update-types: [ "version-update:semver-major" ]
-        
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: "uv"
-    directories: 
+    directories:
       - "/backend"
       - "/docs"
     multi-ecosystem-group: "dependencies"
@@ -30,4 +30,9 @@ updates:
     ignore:
       # Ignore major updates as most major updates will need manual intervention
       - dependency-name: "*"
-        update-types: [ "version-update:semver-major" ]
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    multi-ecosystem-group: "dependencies"
+    patterns: ["*"]

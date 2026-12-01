@@ -1,4 +1,4 @@
-FROM node:lts AS build
+FROM node:26 AS build
 
 WORKDIR /app
 

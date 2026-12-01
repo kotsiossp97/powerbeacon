@@ -13,7 +13,7 @@ COPY ./agent/ ./
 RUN bash ./build.sh all
 
 
-FROM node:lts AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:24 AS frontend-builder
 
 WORKDIR /app
 

@@ -21,7 +21,7 @@ Clusters group devices and agents, devices can use multiple agents, and wake ope
 </p>
 
 !!! tip "New to PowerBeacon?"
-      Start with [Setup Overview](setup/initial.md) or [Docker Deployment](deployment/docker.md), then continue with [Architecture Overview](architecture/overview.md).
+Start with [Setup Overview](setup/initial.md) or [Docker Deployment](deployment/docker.md), then continue with [Architecture Overview](architecture/overview.md).
 
 ## Product Snapshot
 
@@ -40,15 +40,15 @@ graph LR
 
 ## Start Here
 
-| Area                                       | What you will find                                                |
-| ------------------------------------------ | ----------------------------------------------------------------- |
-| [Setup](setup/initial.md)                  | Local development setup, first run, and environment configuration |
-| [Deployment](deployment/overview.md)       | Production deployment patterns and best practices                 |
-| [Architecture](architecture/overview.md)   | How backend, frontend, and agent work together                    |
-| [API](api/index.md)                        | Endpoint families, request patterns, and auth expectations        |
-| [Guides](guides/index.md)                  | Practical walkthroughs for common tasks                           |
-| [Operations](operations/index.md)          | Deployment, monitoring, and production hardening notes            |
-| [About](about/team.md)                     | Team and project context                                          |
+| Area                                     | What you will find                                                |
+| ---------------------------------------- | ----------------------------------------------------------------- |
+| [Setup](setup/initial.md)                | Local development setup, first run, and environment configuration |
+| [Deployment](deployment/overview.md)     | Production deployment patterns and best practices                 |
+| [Architecture](architecture/overview.md) | How backend, frontend, and agent work together                    |
+| [API](api/index.md)                      | Endpoint families, request patterns, and auth expectations        |
+| [Guides](guides/index.md)                | Practical walkthroughs for common tasks                           |
+| [Operations](operations/index.md)        | Deployment, monitoring, and production hardening notes            |
+| [About](about/team.md)                   | Team and project context                                          |
 
 ## Quick Start Paths
 
@@ -107,7 +107,7 @@ Follow the path below if you are new to the project:
 6. Trigger your first device or cluster wake operation
 
 !!! note "WOL on Docker Desktop"
-      On Windows and macOS, LAN broadcast from containers is unreliable. Use the agent-based dispatch model for production wake reliability.
+On Windows and macOS, LAN broadcast from containers is unreliable. Use the agent-based dispatch model for production wake reliability.
 
 ## Documentation Map
 
@@ -126,3 +126,33 @@ Follow the path below if you are new to the project:
 ---
 
 Built for operators who want remote power control that is simple to run and reliable at scale.
+
+<div class="grid cards" markdown>
+
+<a href="https://outvote.lol/p/portfolio-konstantinos-online?ref=badge">
+  <img
+    class="badge-light"
+    src="https://outvote.lol/badge.svg?theme=light&draft=fff11bc6-b8b0-47f0-91de-05f808a0c183"
+    width="190"
+  />
+  <img
+    class="badge-dark"
+    src="https://outvote.lol/badge.svg?theme=dark&draft=fff11bc6-b8b0-47f0-91de-05f808a0c183"
+    width="190"
+  />
+</a>
+{ .card }
+
+</div>
+
+<style>
+.badge-dark { display: none; }
+
+[data-md-color-scheme="slate"] .badge-light {
+  display: none;
+}
+
+[data-md-color-scheme="slate"] .badge-dark {
+  display: inline;
+}
+</style>

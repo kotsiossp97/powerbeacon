@@ -143,7 +143,7 @@ Built for operators who want remote power control that is simple to run and reli
   />
 </a>
 
-<a href="https://twelve.tools" target="_blank">
+<a href="https://twelve.tools/portfolio-konstantinos-online-powerbeacon" target="_blank">
   <img 
     class="badge-dark"
     src="https://twelve.tools/badge2-dark.svg" alt="Featured on Twelve Tools"

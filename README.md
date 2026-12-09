@@ -116,11 +116,10 @@ MIT
 ---
 
 <div align="center">
-  <a href="https://outvote.lol/p/portfolio-konstantinos-online?ref=badge">
+  <a href="https://outvote.lol/p/portfolio-konstantinos-online?ref=badge" target="_blank">
     <img src="https://outvote.lol/badge.svg?theme=dark" alt="Outvote" width="190" height="48" />
   </a>
-  &nbsp;
-  <a href="https://twelve.tools/portfolio-konstantinos-online-powerbeacon">
+  <a href="https://twelve.tools/portfolio-konstantinos-online-powerbeacon" target="_blank">
     <img src="https://twelve.tools/badge2-dark.svg" alt="Twelve Tools" width="190" height="48" />
   </a>
 </div>

@@ -11,10 +11,10 @@
 </p>
 
 # PowerBeacon
+
 [GitHub Repository](https://github.com/kotsiossp97/powerbeacon) | [Report an Issue](https://github.com/kotsiossp97/powerbeacon/issues) | [Documentation](https://kotsiossp97.github.io/powerbeacon/)
 
 **A Centralized Wake-on-LAN (WoL) Orchestration Platform**
-
 
 PowerBeacon is a self-hosted Wake-on-LAN orchestration platform built around three layers: a FastAPI backend, a React frontend, and one or more Go agents that run close to the target LAN.
 
@@ -104,7 +104,6 @@ The schema has been refactored directly for the current development phase. If yo
 
 When a device is woken, PowerBeacon resolves every agent associated with that device and attempts dispatch through all online agents. This improves reliability when the same machine can be reached from multiple relay hosts or overlapping network segments.
 
-
 ## Documentation
 
 - Interactive API docs: `http://localhost:8000/api/docs`
@@ -113,3 +112,12 @@ When a device is woken, PowerBeacon resolves every agent associated with that de
 ## License
 
 MIT
+
+---
+
+<div style="display: flex; gap: 10px; justify-content: center;">
+<a href="https://outvote.lol/p/portfolio-konstantinos-online?ref=badge"><img src="https://outvote.lol/badge.svg?theme=dark" alt="Discover us on Outvote" width="190" height="48" /></a>
+
+<a href="https://twelve.tools" target="_blank"><img src="https://twelve.tools/badge2-dark.svg" alt="Featured on Twelve Tools" width="190" height="48"></a>
+
+</div>

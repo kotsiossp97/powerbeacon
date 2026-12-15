@@ -5,9 +5,16 @@ All notable changes to the PowerBeacon Agent will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Registration now sends an enrollment key (`-enrollment-key` flag or `AGENT_ENROLLMENT_KEY`
+  env var) and, when re-registering, the agent's current token. Backends from this release on
+  refuse to register agents without one of them.
+
 ## [1.0.0] - 2024-03-07
 
 ### Added
+
 - Initial release of PowerBeacon Agent
 - Wake-on-LAN packet generation and transmission
 - MAC address parsing (supports colon, hyphen, and no-separator formats)
@@ -37,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example configuration files
 
 ### Features
+
 - **Lightweight**: <20MB memory usage, <100ms startup time
 - **High Performance**: >1000 WOL packets/sec throughput
 - **Secure**: Localhost-only binding, token authentication
@@ -45,12 +53,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Zero Dependencies**: Static binary with no external requirements
 
 ### Security
+
 - Agent binds only to 127.0.0.1 (localhost)
 - Bearer token authentication for all WOL requests
 - No external network exposure
 - Secure backend communication with token
 
 ### Developer Experience
+
 - Comprehensive test coverage
 - Multiple build options (Make, shell scripts, manual)
 - Development documentation
@@ -60,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Planned Features
+
 - [ ] Configuration file support (YAML/JSON)
 - [ ] Task polling mode (alternative to push-based WOL)
 - [ ] Device discovery on local network
@@ -78,9 +89,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [ ] Rate limiting for WOL requests
 
 ### Known Issues
+
 - None reported
 
 ### Breaking Changes
+
 - None
 
 ---

@@ -1,5 +1,6 @@
 """Agent management API routes."""
 
+import secrets
 import uuid
 from datetime import UTC, datetime
 
@@ -20,6 +21,7 @@ from powerbeacon.models.agents import (
 )
 from powerbeacon.models.clusters import Cluster
 from powerbeacon.models.generic import Message
+from powerbeacon.services.agent_enrollment import verify_enrollment_key
 from powerbeacon.services.inventory_service import can_manage_owned_resource, serialize_agent
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
@@ -37,6 +39,12 @@ def _get_agent_with_relationships(session: SessionDep, agent_id: uuid.UUID) -> A
     return session.exec(statement).first()
 
 
+def _bearer_token(authorization: str | None) -> str | None:
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    return authorization[7:] or None
+
+
 @router.post(
     "/register",
     response_model=AgentRegistrationResponse,
@@ -45,40 +53,47 @@ def _get_agent_with_relationships(session: SessionDep, agent_id: uuid.UUID) -> A
 async def register_agent(
     agent_in: AgentRegistration,
     session: SessionDep,
+    authorization: str | None = Header(None),
+    x_enrollment_key: str | None = Header(None),
 ):
     """
-    Register a new agent.
+    Register an agent, or refresh the registration of a known one.
 
-    This endpoint is called by agents when they start up to register with the backend.
-    Returns an agent ID and authentication token.
+    An agent that already holds a valid token sends it as a Bearer token and keeps it.
+    Otherwise the request must carry the enrollment key in the X-Enrollment-Key header.
+    Enrolling with a hostname that is already registered takes over that agent record
+    (keeping its device links) and issues a new token, so tokens are never handed out
+    to unauthenticated callers.
     """
-    # Check if agent with same hostname already exists
-    existing_agent = agent_crud.get_agent_by_hostname(session=session, hostname=agent_in.hostname)
+    token = _bearer_token(authorization)
+    agent = agent_crud.get_agent_by_token(session=session, token=token) if token else None
 
-    if existing_agent:
-        # Update existing agent instead of creating new one
-        existing_agent.ip = agent_in.ip
-        existing_agent.port = agent_in.port
-        existing_agent.os = agent_in.os
-        existing_agent.version = agent_in.version
-        existing_agent.status = AgentStatus.ONLINE
-        existing_agent.last_seen = datetime.now(UTC)
-        session.add(existing_agent)
-        session.commit()
-        session.refresh(existing_agent)
+    if agent is None:
+        if not verify_enrollment_key(session, x_enrollment_key):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="A valid agent enrollment key is required to register",
+            )
 
-        return AgentRegistrationResponse(
-            agent_id=str(existing_agent.id),
-            token=existing_agent.token,
-        )
+        agent = agent_crud.get_agent_by_hostname(session=session, hostname=agent_in.hostname)
+        if agent is None:
+            agent, new_token = agent_crud.create_agent(session=session, agent_create=agent_in)
+            return AgentRegistrationResponse(agent_id=str(agent.id), token=new_token)
 
-    # Create new agent
-    agent, token = agent_crud.create_agent(session=session, agent_create=agent_in)
+        agent.token = agent_crud.generate_agent_token()
 
-    return AgentRegistrationResponse(
-        agent_id=str(agent.id),
-        token=token,
-    )
+    agent.hostname = agent_in.hostname
+    agent.ip = agent_in.ip
+    agent.port = agent_in.port
+    agent.os = agent_in.os
+    agent.version = agent_in.version
+    agent.status = AgentStatus.ONLINE
+    agent.last_seen = datetime.now(UTC)
+    session.add(agent)
+    session.commit()
+    session.refresh(agent)
+
+    return AgentRegistrationResponse(agent_id=str(agent.id), token=agent.token)
 
 
 @router.post("/heartbeat", status_code=status.HTTP_204_NO_CONTENT)
@@ -92,14 +107,12 @@ async def agent_heartbeat(
 
     Agents should send heartbeats every 30 seconds to indicate they are still online.
     """
-    # Verify agent token
-    if not authorization or not authorization.startswith("Bearer "):
+    token = _bearer_token(authorization)
+    if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or missing authorization header",
         )
-
-    token = authorization[7:]  # Remove "Bearer " prefix
 
     try:
         agent_id = uuid.UUID(heartbeat.agent_id)
@@ -117,8 +130,7 @@ async def agent_heartbeat(
             detail="Agent not found",
         )
 
-    # Verify token matches
-    if agent.token != token:
+    if not secrets.compare_digest(agent.token.encode(), token.encode()):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid agent token",

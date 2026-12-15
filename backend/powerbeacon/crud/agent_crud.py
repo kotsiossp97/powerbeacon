@@ -9,6 +9,11 @@ from sqlmodel import Session, select
 from powerbeacon.models.agents import Agent, AgentRegistration, AgentStatus
 
 
+def generate_agent_token() -> str:
+    """Generate a new random agent authentication token."""
+    return secrets.token_urlsafe(32)
+
+
 def create_agent(*, session: Session, agent_create: AgentRegistration) -> tuple[Agent, str]:
     """
     Create a new agent and generate an authentication token.
@@ -17,7 +22,7 @@ def create_agent(*, session: Session, agent_create: AgentRegistration) -> tuple[
         tuple: (Agent, token) - The created agent and its authentication token
     """
     # Generate a secure token for the agent
-    token = secrets.token_urlsafe(32)
+    token = generate_agent_token()
 
     db_obj = Agent(
         hostname=agent_create.hostname,

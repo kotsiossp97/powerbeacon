@@ -97,6 +97,7 @@ flowchart TD
 | `--port`         | `AGENT_PORT`         | `18080`                 | Port the agent HTTP API listens on            |
 | `--bind`         | `AGENT_BIND`         | `0.0.0.0`               | Interface to bind the HTTP server             |
 | `--advertise-ip` | `AGENT_ADVERTISE_IP` | _(auto-detected)_       | IP the backend should use to reach this agent |
+| `--enrollment-key` | `AGENT_ENROLLMENT_KEY` | _(none, required)_    | Key the backend requires before registering the agent (shown on the Agents page). Prefer the env var so it stays out of the process list |
 
 !!! warning "Auto-Detection Gotchas"
     If `--advertise-ip` is not set, the agent auto-detects its local IP. This works fine on single-NIC hosts but can pick the wrong interface on multi-homed servers. **Always explicitly set `--advertise-ip` in production or containerized environments.**
@@ -274,6 +275,7 @@ If the agent has not yet completed registration (token is empty), the `/wol` end
       -e BACKEND_URL=http://<backend-host>:8000 \
       -e AGENT_PORT=18080 \
       -e AGENT_ADVERTISE_IP=192.168.1.50 \
+      -e AGENT_ENROLLMENT_KEY=<enrollment-key> \
       powerbeacon/agent:latest
     ```
 

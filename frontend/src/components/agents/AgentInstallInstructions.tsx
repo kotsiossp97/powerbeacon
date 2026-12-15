@@ -1,11 +1,17 @@
 /**
  * Agent installation instructions component
  */
+
+import EnrollmentKeySection from "@/components/agents/EnrollmentKeySection";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CodeBlock } from "../ui/code-block";
 import { getInstallCommand, getManualInstructions } from "./instructions";
+import { useAgentEnrollment } from "./useAgentEnrollment";
 
 export const AgentInstallInstructions = () => {
+  const { rotate, ...enrollmentState } = useAgentEnrollment();
+  const key = enrollmentState.enrollment?.key;
+
   return (
     <div className="space-y-6">
       <p className="text-base">
@@ -14,6 +20,8 @@ export const AgentInstallInstructions = () => {
         on and connected to the same network as your devices.
       </p>
 
+      <EnrollmentKeySection {...enrollmentState} onRotate={rotate} />
+
       <div className="space-y-3">
         <h3 className="text-lg font-semibold">Quick Install (Recommended)</h3>
         <CodeBlock
@@ -21,14 +29,14 @@ export const AgentInstallInstructions = () => {
             {
               code:
                 "# Run this command in your terminal:\n" +
-                getInstallCommand("linux"),
+                getInstallCommand("linux", key),
               language: "bash",
               label: "Linux/macOS",
             },
             {
               code:
                 "# Run this command in PowerShell as Administrator:\n" +
-                getInstallCommand("windows"),
+                getInstallCommand("windows", key),
               language: "powershell",
               label: "Windows",
             },
@@ -45,12 +53,12 @@ export const AgentInstallInstructions = () => {
         <CodeBlock
           tabs={[
             {
-              code: getManualInstructions("linux").join("\n"),
+              code: getManualInstructions("linux", key).join("\n"),
               language: "bash",
               label: "Linux/macOS",
             },
             {
-              code: getManualInstructions("windows").join("\n"),
+              code: getManualInstructions("windows", key).join("\n"),
               language: "powershell",
               label: "Windows",
             },

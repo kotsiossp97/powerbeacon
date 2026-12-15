@@ -111,10 +111,13 @@ services:
     container_name: powerbeacon-agent
     environment:
       BACKEND_URL: http://localhost:8000
+      AGENT_ENROLLMENT_KEY: ${AGENT_ENROLLMENT_KEY}
       AGENT_ADVERTISE_IP: ${AGENT_ADVERTISE_IP:-}
     network_mode: host
     depends_on:
       - powerbeacon
 ```
+
+`AGENT_ENROLLMENT_KEY` is required: the backend refuses to register agents without it. Copy it from the Agents page, or pin the same value on both containers by setting `AGENT_ENROLLMENT_KEY` on the PowerBeacon container too.
 
 If the host has multiple interfaces (for example Ethernet and VPN), set `AGENT_ADVERTISE_IP` so the backend stores the correct reachable LAN IP for dispatch.

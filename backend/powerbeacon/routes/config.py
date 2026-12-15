@@ -17,11 +17,26 @@ from powerbeacon.crud.config_crud import (
 )
 from powerbeacon.models.config import OIDCSettingsCreate
 from powerbeacon.models.service_config import ServiceConfigCreate, ServiceSettings
+from powerbeacon.services.agent_enrollment import (
+    ENROLLMENT_SERVICE_NAME,
+    EnrollmentKeyManagedByEnvError,
+    get_enrollment_key,
+    is_managed_by_env,
+    rotate_enrollment_key,
+)
 from powerbeacon.services.app_metadata import get_app_metadata
 from powerbeacon.services.device_reachability_service import device_reachability_service
 from powerbeacon.services.oidc import configure_oauth_client
 
 router = APIRouter(prefix="/config", tags=["Configuration"])
+
+# Service configs holding secrets: never served by, or writable through, /config/services.
+PROTECTED_SERVICE_NAMES = {ENROLLMENT_SERVICE_NAME}
+
+
+class AgentEnrollmentPublic(BaseModel):
+    key: str
+    managed_by_env: bool
 
 
 class OIDCConfig(BaseModel):
@@ -123,7 +138,11 @@ async def get_all_services_config(
     _ = current_user
     all_services = get_service_settings(session)
 
-    return [ServiceSettings.model_validate(service.model_dump()) for service in all_services]
+    return [
+        ServiceSettings.model_validate(service.model_dump())
+        for service in all_services
+        if service.service_name not in PROTECTED_SERVICE_NAMES
+    ]
 
 
 @router.get("/services/{service_name}")
@@ -132,7 +151,11 @@ async def get_service_config(
 ) -> ServiceSettings:
     """Get specific service configuration for authenticated users."""
     _ = current_user
-    service = get_service_settings(session, service_name)
+    service = (
+        get_service_settings(session, service_name)
+        if service_name not in PROTECTED_SERVICE_NAMES
+        else None
+    )
 
     if not service:
         raise HTTPException(
@@ -148,6 +171,11 @@ async def update_service_config(
     config: ServiceConfigCreate, session: SessionDep
 ) -> ServiceSettings:
     """Update specific service configuration (superuser only)."""
+    if config.service_name in PROTECTED_SERVICE_NAMES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Service '{config.service_name}' cannot be updated here",
+        )
     updated_service = create_or_update_service_settings(session, config)
 
     match updated_service.service_name:
@@ -155,3 +183,38 @@ async def update_service_config(
             await device_reachability_service.reload_runtime_config(session)
 
     return ServiceSettings.model_validate(updated_service.model_dump())
+
+
+def _require_agent_manager(current_user: CurrentUser) -> None:
+    if current_user.role not in ("admin", "superuser"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins can view the agent enrollment key",
+        )
+
+
+@router.get("/agent-enrollment")
+async def get_agent_enrollment(
+    session: SessionDep, current_user: CurrentUser
+) -> AgentEnrollmentPublic:
+    """Get the key agents must present to register (admin or superuser)."""
+    _require_agent_manager(current_user)
+    return AgentEnrollmentPublic(
+        key=get_enrollment_key(session), managed_by_env=is_managed_by_env()
+    )
+
+
+@router.post("/agent-enrollment/rotate", dependencies=[Depends(get_current_active_superuser)])
+async def rotate_agent_enrollment(session: SessionDep) -> AgentEnrollmentPublic:
+    """Replace the agent enrollment key (superuser only).
+
+    Running agents keep working; agents that restart with the old key can no longer register.
+    """
+    try:
+        key = rotate_enrollment_key(session)
+    except EnrollmentKeyManagedByEnvError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="The enrollment key is set by AGENT_ENROLLMENT_KEY and cannot be rotated here",
+        )
+    return AgentEnrollmentPublic(key=key, managed_by_env=False)

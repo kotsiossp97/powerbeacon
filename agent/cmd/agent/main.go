@@ -21,7 +21,7 @@ import (
 
 const (
 	// Version is the agent version
-	Version = "1.0.7"
+	Version = "1.1.0"
 	// DefaultBackendURL is the default backend URL
 	DefaultBackendURL = "http://localhost:8000"
 	// DefaultPort is the default agent API port
@@ -35,6 +35,7 @@ var (
 	port        = flag.String("port", getEnv("AGENT_PORT", DefaultPort), "Agent API port")
 	bindAddr    = flag.String("bind", getEnv("AGENT_BIND", DefaultBindAddr), "Bind address")
 	advertiseIP = flag.String("advertise-ip", getEnv("AGENT_ADVERTISE_IP", ""), "Explicit IP address to register with the backend")
+	enrollKey   = flag.String("enrollment-key", getEnv("AGENT_ENROLLMENT_KEY", ""), "Enrollment key required by the backend to register (prefer the AGENT_ENROLLMENT_KEY env var)")
 	version     = flag.Bool("version", false, "Print version and exit")
 )
 
@@ -67,7 +68,7 @@ func main() {
 	}
 
 	// Create backend client
-	backendClient := client.NewBackendClient(*backendURL, listenPort, Version, *advertiseIP)
+	backendClient := client.NewBackendClient(*backendURL, listenPort, Version, *advertiseIP, *enrollKey)
 
 	// Create stop channel for graceful shutdown
 	stopCh := make(chan struct{})

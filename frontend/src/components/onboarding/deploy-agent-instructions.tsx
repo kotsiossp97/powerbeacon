@@ -1,8 +1,11 @@
 import React from "react";
 import { CodeBlock } from "../ui/code-block";
 import { getInstallCommand } from "../agents/instructions";
+import { useAgentEnrollment } from "../agents/useAgentEnrollment";
 
 const OnboardingAgentInstructions: React.FC = () => {
+  const { enrollment } = useAgentEnrollment();
+  const key = enrollment?.key;
   return (
     <div className="space-y-4">
       <div className="bg-secondary rounded-lg p-4">
@@ -11,17 +14,18 @@ const OnboardingAgentInstructions: React.FC = () => {
         </h4>
         <p className="text-muted-foreground mb-4 text-sm">
           Run this command on any machine in your network to deploy a
-          Wake-on-LAN agent:
+          Wake-on-LAN agent. It includes this instance&apos;s enrollment key, so
+          keep it private:
         </p>
         <CodeBlock
           tabs={[
             {
-              code: getInstallCommand("linux"),
+              code: getInstallCommand("linux", key),
               language: "bash",
               label: "Linux/macOS",
             },
             {
-              code: getInstallCommand("windows"),
+              code: getInstallCommand("windows", key),
               language: "powershell",
               label: "Windows",
             },

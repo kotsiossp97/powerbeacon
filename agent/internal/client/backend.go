@@ -30,6 +30,7 @@ type BackendClient struct {
 	listenPort        int
 	version           string
 	advertiseIP       string
+	enrollmentKey     string
 	httpClient        *http.Client
 	heartbeatInterval time.Duration
 	retryInterval     time.Duration
@@ -56,13 +57,15 @@ type HeartbeatRequest struct {
 	AgentID string `json:"agent_id"`
 }
 
-// NewBackendClient creates a new backend client
-func NewBackendClient(backendURL string, listenPort int, version string, advertiseIP string) *BackendClient {
+// NewBackendClient creates a new backend client. enrollmentKey is the key the
+// backend requires before it issues a token to this agent.
+func NewBackendClient(backendURL string, listenPort int, version string, advertiseIP string, enrollmentKey string) *BackendClient {
 	return &BackendClient{
-		backendURL:  backendURL,
-		listenPort:  listenPort,
-		version:     version,
-		advertiseIP: advertiseIP,
+		backendURL:    backendURL,
+		listenPort:    listenPort,
+		version:       version,
+		advertiseIP:   advertiseIP,
+		enrollmentKey: enrollmentKey,
 		httpClient: &http.Client{
 			Timeout: 10 * time.Second,
 		},
@@ -96,15 +99,37 @@ func (c *BackendClient) Register() error {
 		return fmt.Errorf("failed to marshal registration request: %w", err)
 	}
 
-	resp, err := c.httpClient.Post(
+	httpReq, err := http.NewRequest(
+		"POST",
 		c.backendURL+"/api/agents/register",
-		"application/json",
 		bytes.NewReader(body),
 	)
+	if err != nil {
+		return fmt.Errorf("failed to create registration request: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	// A token from an earlier registration lets the backend recognise this agent;
+	// the enrollment key is needed the first time and after a restart.
+	if token := c.GetToken(); token != "" {
+		httpReq.Header.Set("Authorization", "Bearer "+token)
+	}
+	if c.enrollmentKey != "" {
+		httpReq.Header.Set("X-Enrollment-Key", c.enrollmentKey)
+	}
+
+	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {
 		return fmt.Errorf("failed to send registration request: %w", err)
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusUnauthorized {
+		bodyBytes, _ := io.ReadAll(resp.Body)
+		if c.enrollmentKey == "" {
+			return fmt.Errorf("registration rejected: no enrollment key set (use -enrollment-key or AGENT_ENROLLMENT_KEY; find the key on the Agents page): %s", string(bodyBytes))
+		}
+		return fmt.Errorf("registration rejected: enrollment key not accepted (it may have been rotated): %s", string(bodyBytes))
+	}
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		bodyBytes, _ := io.ReadAll(resp.Body)

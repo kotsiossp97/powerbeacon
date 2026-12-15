@@ -3,6 +3,7 @@
  */
 import apiClient from "./client";
 import type {
+  AgentEnrollment,
   AppMetadata,
   OIDCConfig,
   OIDCConfigPublic,
@@ -24,4 +25,10 @@ export const configApi = {
 
   updateServiceConfig: (config: ServiceConfig) =>
     apiClient.put(`/api/config/services`, config),
+
+  getAgentEnrollment: () =>
+    apiClient.get<AgentEnrollment>("/api/config/agent-enrollment"),
+
+  rotateAgentEnrollment: () =>
+    apiClient.post<AgentEnrollment>("/api/config/agent-enrollment/rotate"),
 };

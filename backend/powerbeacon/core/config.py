@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     jwt_secret: str = "your-secret-key-change-in-production"
     jwt_expiration_hours: int = 24
 
+    # Agents must present this key to register. When unset, a key is generated
+    # and stored in the database, and can be viewed or rotated from the UI.
+    agent_enrollment_key: str | None = None
+
     # CORS
     cors_origins: list[str] = [
         "http://localhost:3000",

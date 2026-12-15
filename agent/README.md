@@ -100,6 +100,7 @@ The agent is configured via environment variables:
 - `AGENT_PORT`: Port for the agent API server (default: `18080`)
 - `AGENT_BIND`: Bind address for the agent API server (default: `0.0.0.0`)
 - `AGENT_ADVERTISE_IP`: Explicit IP address to register with the backend when auto-detection picks the wrong interface
+- `AGENT_ENROLLMENT_KEY`: Key the backend requires before it registers the agent (required; shown on the Agents page in the UI)
 
 ## API
 

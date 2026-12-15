@@ -4,7 +4,8 @@
 param(
     [string]$BackendURL = $env:BACKEND_URL,
     [string]$AdvertiseIP = $env:AGENT_ADVERTISE_IP,
-    [string]$AgentPort = $env:AGENT_PORT
+    [string]$AgentPort = $env:AGENT_PORT,
+    [string]$EnrollmentKey = $env:AGENT_ENROLLMENT_KEY
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,6 +26,10 @@ if (-not [string]::IsNullOrEmpty($AdvertiseIP)) {
 }
 if (-not [string]::IsNullOrEmpty($AgentPort)) {
     Write-Host "Agent Port: $AgentPort"
+}
+if ([string]::IsNullOrEmpty($EnrollmentKey)) {
+    Write-Host "Warning: no enrollment key given. The backend will refuse to register this agent." -ForegroundColor Yellow
+    Write-Host "Copy the install command from the Agents page, or pass -EnrollmentKey." -ForegroundColor Yellow
 }
 Write-Host ""
 
@@ -114,6 +119,9 @@ if ($nssmPath) {
     }
     
     nssm set $ServiceName AppParameters $AgentArguments
+    if (-not [string]::IsNullOrEmpty($EnrollmentKey)) {
+        nssm set $ServiceName AppEnvironmentExtra "AGENT_ENROLLMENT_KEY=$EnrollmentKey"
+    }
     nssm set $ServiceName DisplayName "PowerBeacon Agent"
     nssm set $ServiceName Description "PowerBeacon Wake-on-LAN Agent"
     nssm set $ServiceName Start SERVICE_AUTO_START
@@ -158,8 +166,13 @@ if ($nssmPath) {
         Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
     }
     
-    # Create task action
-    $action = New-ScheduledTaskAction -Execute $BinaryPath -Argument $AgentArguments
+    # Create task action (scheduled tasks cannot set environment variables, so the
+    # enrollment key is passed as an argument here)
+    $TaskArguments = $AgentArguments
+    if (-not [string]::IsNullOrEmpty($EnrollmentKey)) {
+        $TaskArguments += " -enrollment-key $EnrollmentKey"
+    }
+    $action = New-ScheduledTaskAction -Execute $BinaryPath -Argument $TaskArguments
     
     # Create task trigger (at system startup)
     $trigger = New-ScheduledTaskTrigger -AtStartup

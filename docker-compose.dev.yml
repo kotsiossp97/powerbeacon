@@ -28,6 +28,7 @@ services:
       # SQLite Option
       # DB_URL: ${DB_URL:-sqlite:////db_data/powerbeacon.db}
       JWT_SECRET: ${JWT_SECRET:-your-secret-key-change-in-production}
+      AGENT_ENROLLMENT_KEY: ${AGENT_ENROLLMENT_KEY:-dev-enrollment-key}
       PYTHONUNBUFFERED: 1
     volumes:
       - ./backend:/app
@@ -70,6 +71,7 @@ services:
     container_name: powerbeacon-agent-dev
     environment:
       BACKEND_URL: http://localhost:8000
+      AGENT_ENROLLMENT_KEY: ${AGENT_ENROLLMENT_KEY:-dev-enrollment-key}
     network_mode: host
     depends_on:
       - backend

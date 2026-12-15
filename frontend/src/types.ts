@@ -243,6 +243,11 @@ export interface ClustersPublic {
   count: number;
 }
 
+export interface AgentEnrollment {
+  key: string;
+  managed_by_env: boolean;
+}
+
 export interface ServiceConfig {
   service_name: string;
   config_data?: Record<string, string | number | boolean | null>;

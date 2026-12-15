@@ -49,6 +49,7 @@ services:
   #   container_name: powerbeacon-agent
   #   environment:
   #     BACKEND_URL: http://localhost:8000
+  #     AGENT_ENROLLMENT_KEY: ${AGENT_ENROLLMENT_KEY} # Copy it from the Agents page in the UI
   #     AGENT_ADVERTISE_IP: ${AGENT_ADVERTISE_IP:-} # Optional: set if host has multiple interfaces to ensure correct IP is registered in backend
   #   network_mode: host # Required
   #   depends_on:

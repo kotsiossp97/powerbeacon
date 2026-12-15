@@ -9,6 +9,8 @@ set -e
 BACKEND_URL="${BACKEND_URL:-http://localhost:8000}"
 AGENT_ADVERTISE_IP="${AGENT_ADVERTISE_IP:-}"
 AGENT_PORT="${AGENT_PORT:-18080}"
+AGENT_ENROLLMENT_KEY="${AGENT_ENROLLMENT_KEY:-}"
+ENV_FILE="/etc/powerbeacon-agent.env"
 INSTALL_DIR="/usr/local/bin"
 SERVICE_FILE="/etc/systemd/system/powerbeacon-agent.service"
 BINARY_NAME="powerbeacon-agent"
@@ -27,10 +29,12 @@ Options:
   --backend <url>         Backend URL (default from BACKEND_URL or http://localhost:8000)
   --advertise-ip <ip>     Agent advertise IP (default from AGENT_ADVERTISE_IP)
   --port <port>           Agent port (default from AGENT_PORT or 18080)
+  --enrollment-key <key>  Key the backend requires to register agents
+                          (default from AGENT_ENROLLMENT_KEY; shown on the Agents page)
   -h, --help              Show this help message
 
 Examples:
-  sudo ./install-agent.sh --backend http://localhost:3000
+  sudo ./install-agent.sh --backend http://localhost:3000 --enrollment-key <key>
   sudo BACKEND_URL=http://localhost:3000 ./install-agent.sh --port 18081
 EOF
 }
@@ -77,6 +81,19 @@ while [ "$#" -gt 0 ]; do
             AGENT_PORT="${1#*=}"
             shift
             ;;
+        --enrollment-key)
+            if [ -z "$2" ] || [[ "$2" == --* ]]; then
+                echo -e "${RED}Error: --enrollment-key requires a value${NC}"
+                print_usage
+                exit 1
+            fi
+            AGENT_ENROLLMENT_KEY="$2"
+            shift 2
+            ;;
+        --enrollment-key=*)
+            AGENT_ENROLLMENT_KEY="${1#*=}"
+            shift
+            ;;
         -h|--help)
             print_usage
             exit 0
@@ -103,6 +120,10 @@ if [ -n "$AGENT_ADVERTISE_IP" ]; then
 fi
 if [ -n "$AGENT_PORT" ]; then
     echo "Agent Port: $AGENT_PORT"
+fi
+if [ -z "$AGENT_ENROLLMENT_KEY" ]; then
+    echo -e "${YELLOW}Warning: no enrollment key given. The backend will refuse to register this agent.${NC}"
+    echo -e "${YELLOW}Copy the install command from the Agents page, or pass --enrollment-key.${NC}"
 fi
 echo ""
 
@@ -146,6 +167,9 @@ if [ -n "$AGENT_PORT" ]; then
     AGENT_ARGS="$AGENT_ARGS -port=$AGENT_PORT"
 fi
 
+# Keep the enrollment key out of the world-readable unit file and the process list.
+(umask 077 && printf 'AGENT_ENROLLMENT_KEY=%s\n' "$AGENT_ENROLLMENT_KEY" > "$ENV_FILE")
+
 cat > "$SERVICE_FILE" << EOF
 [Unit]
 Description=PowerBeacon Agent
@@ -160,6 +184,7 @@ RestartSec=10
 Environment="BACKEND_URL=$BACKEND_URL"
 Environment="AGENT_ADVERTISE_IP=$AGENT_ADVERTISE_IP"
 Environment="AGENT_PORT=$AGENT_PORT"
+EnvironmentFile=$ENV_FILE
 
 [Install]
 WantedBy=multi-user.target

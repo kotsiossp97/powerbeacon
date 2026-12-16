@@ -62,6 +62,7 @@ COPY ./backend/powerbeacon ./powerbeacon
 COPY ./backend/alembic ./alembic
 COPY ./backend/alembic.ini .
 COPY ./backend/main.py .
+COPY ./backend/pyproject.toml .
 
 # Place executables in the environment at the front of the path
 ENV PATH="/app/.venv/bin:$PATH"

@@ -6,10 +6,12 @@ from pydantic_settings import BaseSettings
 
 def _read_app_version() -> str:
     pyproject_path = Path(__file__).resolve().parents[2] / "pyproject.toml"
-    with pyproject_path.open("rb") as pyproject_file:
-        pyproject = tomllib.load(pyproject_file)
-
-    return pyproject["project"]["version"]
+    try:
+        with pyproject_path.open("rb") as pyproject_file:
+            pyproject = tomllib.load(pyproject_file)
+        return pyproject["project"]["version"]
+    except (OSError, tomllib.TOMLDecodeError, KeyError):
+        return "unknown"
 
 
 class Settings(BaseSettings):

@@ -48,14 +48,60 @@ make local # or make build
 make run
 ```
 
+## Testing
+
+CI (`.github/workflows/tests.yml`) runs everything below on every pull request and push to `main`. The release workflows call the same suite and **will not publish any image unless it passes**.
+
+### Backend
+
+```bash
+cd backend
+uv sync
+uv run pytest            # add --cov for a coverage report
+```
+
+Tests run against a real PostgreSQL 16 so Alembic migrations are exercised too. By default a throwaway database container is started automatically (Docker required). To use an existing database instead, set `TEST_DB_URL` (its tables are emptied between tests, so never point it at real data).
+
+- `tests/api/`: HTTP tests for every router, including role and ownership rules.
+- `tests/unit/`: services and helpers. Calls to agents are mocked with `respx`, and GitHub calls are always mocked.
+- Known bugs are marked `@pytest.mark.xfail(strict=True, reason=...)`. Once one is fixed, its test starts failing until you remove the marker.
+
+### Frontend
+
+```bash
+cd frontend
+npm test                 # Vitest; npm run test:watch while developing
+npm run lint && npm run check && npm run build
+```
+
+Tests sit next to the code they cover (`*.test.ts(x)`) and use Testing Library. Known bugs use `it.fails(...)`.
+
+### Agent
+
+```bash
+cd agent
+go vet ./... && go test ./...
+```
+
+### Docker image
+
+Always test the production image before tagging a release. The dev setup does not catch packaging mistakes, such as a file missing from the image.
+
+```bash
+scripts/smoke-test.sh
+```
+
+This builds the root `Dockerfile`, starts it next to a throwaway PostgreSQL 16, and checks `/health`, database migrations, the frontend, the agent install script, that the reported version matches `backend/pyproject.toml`, and that no tracebacks appear in the logs. To test an already published image: `IMAGE=kotsiossp97/powerbeacon:1.0.8 scripts/smoke-test.sh`.
+
 ## Pull Request Process
 
 1. **Fork the repository** and create your branch from `main`.
 2. **Make your changes**, ensuring you keep changes minimal and localized. Avoid broad refactors unless explicitly discussed in an issue.
 3. **Run checks and tests** for the components you modified:
-   - Frontend: `npm run lint`
-   - Backend: `uv run ruff check --fix` and `uv run ruff format`
+   - Frontend: `npm run lint` and `npm test`
+   - Backend: `uv run ruff check --fix`, `uv run ruff format` and `uv run pytest`
    - Agent: `make test`
+   - Before a release: `scripts/smoke-test.sh`
 4. **Ensure your code matches the existing style** in each subproject.
 5. **Issue a Pull Request** using the provided template and link any relevant issues.
 

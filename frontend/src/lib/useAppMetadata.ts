@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { configApi } from "@/api/config";
 import type { AppMetadata } from "@/types";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 interface AppMetadataState {
   metadata: AppMetadata | null;
@@ -32,12 +33,9 @@ export const useAppMetadataStore = create<AppMetadataState>((set, get) => ({
       const response = await configApi.getAbout();
       set({ metadata: response.data, loading: false, error: null });
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
       set({
         loading: false,
-        error:
-          apiError.response?.data?.detail ||
-          "Failed to load application metadata",
+        error: getApiErrorMessage(err, "Failed to load application metadata"),
       });
     }
   },

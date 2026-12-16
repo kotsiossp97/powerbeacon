@@ -21,6 +21,7 @@ import type {
 import { Plus, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 const DashboardPage = () => {
   const { user, hasPermission } = useAuthStore();
@@ -50,8 +51,7 @@ const DashboardPage = () => {
       const response = await deviceApi.list();
       setDevices(response.data.devices);
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      setError(apiError.response?.data?.detail || "Failed to load devices");
+      setError(getApiErrorMessage(err, "Failed to load devices"));
     } finally {
       setLoading(false);
     }
@@ -120,8 +120,7 @@ const DashboardPage = () => {
       toast.success("Device created successfully");
       fetchDevices();
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      toast.error(apiError.response?.data?.detail || "Failed to create device");
+      toast.error(getApiErrorMessage(err, "Failed to create device"));
     }
   };
 
@@ -134,8 +133,7 @@ const DashboardPage = () => {
       setEditingDevice(null);
       fetchDevices();
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      toast.error(apiError.response?.data?.detail || "Failed to update device");
+      toast.error(getApiErrorMessage(err, "Failed to update device"));
     }
   };
 
@@ -148,8 +146,7 @@ const DashboardPage = () => {
       setDeletingDevice(null);
       fetchDevices();
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      toast.error(apiError.response?.data?.detail || "Failed to delete device");
+      toast.error(getApiErrorMessage(err, "Failed to delete device"));
     }
   };
 
@@ -168,10 +165,7 @@ const DashboardPage = () => {
       );
       fetchDevices();
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      toast.error(
-        apiError.response?.data?.detail || "Failed to update device status",
-      );
+      toast.error(getApiErrorMessage(err, "Failed to update device status"));
     }
   };
 

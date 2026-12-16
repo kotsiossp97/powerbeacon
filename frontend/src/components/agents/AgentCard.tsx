@@ -3,8 +3,8 @@
  */
 import { agentsApi } from "@/api/agents";
 import { type Agent } from "@/types";
-import { AxiosError } from "axios";
 import { useState } from "react";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 interface AgentCardProps {
   agent: Agent;
@@ -22,11 +22,7 @@ export const AgentCard = ({ agent, onRefresh }: AgentCardProps) => {
       onRefresh?.();
     } catch (err: unknown) {
       console.error("Delete error:", err);
-      const message =
-        err instanceof AxiosError &&
-        typeof err.response?.data?.detail === "string"
-          ? err.response.data.detail
-          : "Failed to delete agent";
+      const message = getApiErrorMessage(err, "Failed to delete agent");
       alert(message);
     } finally {
       setLoading(false);

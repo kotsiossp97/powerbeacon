@@ -1,0 +1,36 @@
+name: Docker Image Smoke Test
+
+# Builds the all-in-one image and runs scripts/smoke-test.sh against it.
+# Called from tests.yml (which runs on PRs, pushes to main and releases).
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build image (amd64, loaded into local Docker)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: powerbeacon:smoke-test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run smoke test
+        env:
+          IMAGE: powerbeacon:smoke-test
+          EXPECT_SOURCE_VERSION: "1"
+        run: bash scripts/smoke-test.sh

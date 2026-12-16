@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 interface ServicesConfigCardProps {
   isSuperuser: boolean;
@@ -41,10 +42,7 @@ export const ServicesConfigCard = ({
         setAllConfigs(response.data);
       } catch (err) {
         console.log("🚀 ~ ServicesConfigCard ~ err:", err);
-        const apiError = err as { response?: { data?: { detail?: string } } };
-        setError(
-          apiError.response?.data?.detail || "Failed to load service settings",
-        );
+        setError(getApiErrorMessage(err, "Failed to load service settings"));
       } finally {
         setLoading(false);
       }

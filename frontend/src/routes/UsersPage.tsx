@@ -19,6 +19,7 @@ import type { User, UserCreate, UserUpdate } from "@/types";
 import { Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 export const UsersPage = () => {
   const { user: currentUser } = useAuthStore();
@@ -45,8 +46,7 @@ export const UsersPage = () => {
       const response = await usersApi.list();
       setUsers(response.data.data);
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      setError(apiError.response?.data?.detail || "Failed to load users");
+      setError(getApiErrorMessage(err, "Failed to load users"));
     } finally {
       setLoading(false);
     }
@@ -137,8 +137,7 @@ export const UsersPage = () => {
       setEditingUser(null);
       await loadUsers();
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      toast.error(apiError.response?.data?.detail || "Failed to save user");
+      toast.error(getApiErrorMessage(err, "Failed to save user"));
     } finally {
       setIsSubmitting(false);
     }
@@ -152,10 +151,7 @@ export const UsersPage = () => {
       );
       loadUsers();
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      toast.error(
-        apiError.response?.data?.detail || "Failed to update user status",
-      );
+      toast.error(getApiErrorMessage(err, "Failed to update user status"));
     }
   };
 
@@ -168,8 +164,7 @@ export const UsersPage = () => {
       setDeletingUser(null);
       loadUsers();
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      toast.error(apiError.response?.data?.detail || "Failed to delete user");
+      toast.error(getApiErrorMessage(err, "Failed to delete user"));
     }
   };
 

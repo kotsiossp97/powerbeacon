@@ -1,0 +1,101 @@
+name: Tests
+
+# The full test suite: backend (pytest + PostgreSQL), frontend (Vitest, lint,
+# typecheck, build), agent (go vet + go test) and the Docker image smoke test.
+# Runs on PRs and pushes to main, and is called by the release workflows so
+# nothing is published unless everything passes.
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.workflow_ref }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: powerbeacon
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: powerbeacon_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U powerbeacon"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      TEST_DB_URL: postgresql+psycopg2://powerbeacon:test@localhost:5432/powerbeacon_test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Run tests
+        run: uv run pytest --cov --cov-report=term-missing:skip-covered
+
+  frontend:
+    name: Frontend (Vitest, lint, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run check
+      - name: Run tests
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  agent:
+    name: Agent (go test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: agent/go.mod
+          cache-dependency-path: agent/go.sum
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  docker-smoke-test:
+    name: Docker image smoke test
+    needs: [backend, frontend, agent]
+    uses: ./.github/workflows/smoke-test.yml

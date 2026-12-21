@@ -1,6 +1,8 @@
 [![Docker Image CI/CD](https://github.com/kotsiossp97/powerbeacon/actions/workflows/docker-image.yml/badge.svg)](https://github.com/kotsiossp97/powerbeacon/actions/workflows/docker-image.yml)
 [![Agent Docker Image CI/CD](https://github.com/kotsiossp97/powerbeacon/actions/workflows/agent-image.yml/badge.svg)](https://github.com/kotsiossp97/powerbeacon/actions/workflows/agent-image.yml)
+[![Tests](https://github.com/kotsiossp97/powerbeacon/actions/workflows/tests.yml/badge.svg)](https://github.com/kotsiossp97/powerbeacon/actions/workflows/tests.yml)
 [![Documentation](https://github.com/kotsiossp97/powerbeacon/actions/workflows/docs.yml/badge.svg)](https://github.com/kotsiossp97/powerbeacon/actions/workflows/docs.yml)
+<br />
 ![Docker Pulls](https://img.shields.io/docker/pulls/kotsiossp97/powerbeacon?style=flat&logo=docker&label=Docker%20Pulls)
 ![Agent Docker Pulls](https://img.shields.io/docker/pulls/kotsiossp97/powerbeacon-agent?style=flat&logo=docker&label=Agent%20Docker%20Pulls)
 ![Docker Image Size](https://img.shields.io/docker/image-size/kotsiossp97/powerbeacon?logo=docker&label=Image%20Size)

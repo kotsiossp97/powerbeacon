@@ -2,6 +2,7 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from sqlmodel import func, select
 
@@ -54,6 +55,35 @@ def _get_agents(session: SessionDep, agent_ids: list[uuid.UUID]) -> list[Agent]:
     if len(agents) != len(set(agent_ids)):
         raise HTTPException(status_code=404, detail="One or more agents were not found")
     return agents
+
+
+def _ensure_mac_available(
+    session: SessionDep, mac_address: str, exclude_device_id: uuid.UUID | None = None
+) -> None:
+    """Reject a MAC address already used by another device (case-insensitive)."""
+    statement = select(Device.name).where(
+        func.lower(Device.mac_address) == mac_address.strip().lower()
+    )
+    if exclude_device_id:
+        statement = statement.where(Device.id != exclude_device_id)
+    existing_name = session.exec(statement).first()
+    if existing_name is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"MAC address {mac_address} is already used by device '{existing_name}'.",
+        )
+
+
+def _commit_device(session: SessionDep, mac_address: str) -> None:
+    """Commit, turning a unique-constraint race into the same 409 as the pre-check."""
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"MAC address {mac_address} is already used by another device.",
+        )
 
 
 def _validate_agent_cluster_alignment(cluster_id: uuid.UUID | None, agents: list[Agent]) -> None:
@@ -132,6 +162,7 @@ async def create_device(
 
     agents = _get_agents(session, device_in.agent_ids)
     _validate_agent_cluster_alignment(device_in.cluster_id, agents)
+    _ensure_mac_available(session, device_in.mac_address)
 
     device_data = device_in.model_dump(exclude={"agent_ids"})
     device = Device.model_validate(
@@ -139,7 +170,7 @@ async def create_device(
     )
     session.add(device)
     device.agents = agents
-    session.commit()
+    _commit_device(session, device.mac_address)
     device = _get_device(session, device.id)
     assert device is not None
     return serialize_device(device)
@@ -167,12 +198,14 @@ async def update_device(
     agent_ids = device_data.pop("agent_ids", [agent.id for agent in device.agents])
     agents = _get_agents(session, agent_ids)
     _validate_agent_cluster_alignment(next_cluster_id, agents)
+    if device_data.get("mac_address"):
+        _ensure_mac_available(session, device_data["mac_address"], exclude_device_id=device.id)
 
     device.sqlmodel_update(device_data)
     device.updated_at = datetime.now(UTC)
     device.agents = agents
     session.add(device)
-    session.commit()
+    _commit_device(session, device.mac_address)
     device = _get_device(session, device.id)
     assert device is not None
     return serialize_device(device)

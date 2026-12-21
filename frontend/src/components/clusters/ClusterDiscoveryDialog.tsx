@@ -37,6 +37,7 @@ import type {
 import { Network, PlusIcon } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 interface ClusterDiscoveryDialogProps {
   cluster: ClusterDetail | null;
@@ -146,19 +147,9 @@ const ClusterDiscoveryDialog: React.FC<ClusterDiscoveryDialogProps> = ({
           : "Network discovery completed. No reachable devices were found.",
       );
     } catch (err) {
-      const apiError = err as {
-        response?: { data?: { detail?: string | object[] } };
-      };
-      const detail = apiError.response?.data?.detail;
-      if (Array.isArray(detail)) {
-        toast.error(
-          detail
-            .map((d: { msg?: string }) => d.msg || JSON.stringify(d))
-            .join("; "),
-        );
-      } else {
-        toast.error(detail || "Failed to discover network devices");
-      }
+      toast.error(
+        getApiErrorMessage(err, "Failed to discover network devices"),
+      );
     } finally {
       setIsDiscovering(false);
     }
@@ -196,10 +187,7 @@ const ClusterDiscoveryDialog: React.FC<ClusterDiscoveryDialogProps> = ({
         setIsAddDeviceOpen(false);
         setDeviceDraft(null);
       } catch (err) {
-        const apiError = err as { response?: { data?: { detail?: string } } };
-        toast.error(
-          apiError.response?.data?.detail || "Failed to create device",
-        );
+        toast.error(getApiErrorMessage(err, "Failed to create device"));
       }
     },
     [],

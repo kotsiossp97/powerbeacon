@@ -40,9 +40,25 @@ jobs:
             echo "No changes detected in agent/"
           fi
 
+  agent-tests:
+    needs: detect-agent-changes
+    if: needs.detect-agent-changes.outputs.has_agent_changes == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: agent/go.mod
+          cache-dependency-path: agent/go.sum
+      - run: go vet ./...
+      - run: go test -race ./...
+
   build-and-push-agent:
     runs-on: ubuntu-latest
-    needs: detect-agent-changes
+    needs: [detect-agent-changes, agent-tests]
     if: needs.detect-agent-changes.outputs.has_agent_changes == 'true'
     permissions:
       contents: read

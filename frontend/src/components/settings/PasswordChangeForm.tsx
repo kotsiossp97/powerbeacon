@@ -24,6 +24,7 @@ import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import z from "zod";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 interface AccountCredentialsForm {
   user?: User | null;
@@ -175,12 +176,7 @@ const AccountCredentialsForm: React.FC<AccountCredentialsForm> = ({ user }) => {
 
       form.clearErrors();
     } catch (err) {
-      const apiError = err as {
-        response?: { data?: { message?: string; detail?: string } };
-      };
-      toast.error(
-        apiError.response?.data?.message || "Failed to update password",
-      );
+      toast.error(getApiErrorMessage(err, "Failed to update password"));
     } finally {
       setIsSubmitting(false);
     }

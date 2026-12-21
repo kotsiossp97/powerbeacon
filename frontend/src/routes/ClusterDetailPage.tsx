@@ -15,6 +15,7 @@ import { ArrowLeft, Network, Power, RefreshCw, Server } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 const ClusterDetailPage = () => {
   const navigate = useNavigate();
@@ -55,25 +56,7 @@ const ClusterDetailPage = () => {
           setAllAgents(agentsResponse);
         }
       } catch (err) {
-        const apiError = err as {
-          response?: { data?: { detail?: string | unknown[] } };
-        };
-        const detail = apiError.response?.data?.detail;
-        if (Array.isArray(detail)) {
-          // If detail is an array, join all messages
-          setError(
-            detail
-              .map(
-                (d) =>
-                  (typeof d === "object" && d !== null && "msg" in d
-                    ? (d as { msg?: string }).msg
-                    : undefined) || JSON.stringify(d),
-              )
-              .join("; "),
-          );
-        } else {
-          setError(detail || "Failed to load cluster details");
-        }
+        setError(getApiErrorMessage(err, "Failed to load cluster details"));
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -104,19 +87,7 @@ const ClusterDetailPage = () => {
         response.data?.message || "Cluster wake dispatched successfully",
       );
     } catch (err) {
-      const apiError = err as {
-        response?: { data?: { detail?: string | object[] } };
-      };
-      const detail = apiError.response?.data?.detail;
-      if (Array.isArray(detail)) {
-        toast.error(
-          detail
-            .map((d: { msg?: string }) => d.msg || JSON.stringify(d))
-            .join("; "),
-        );
-      } else {
-        toast.error(detail || "Failed to wake cluster");
-      }
+      toast.error(getApiErrorMessage(err, "Failed to wake cluster"));
     }
   };
 
@@ -138,25 +109,7 @@ const ClusterDetailPage = () => {
       setLoading(true);
       setReloadToken((current) => current + 1);
     } catch (err) {
-      const apiError = err as {
-        response?: { data?: { detail?: string | unknown[] } };
-      };
-      const detail = apiError.response?.data?.detail;
-      if (Array.isArray(detail)) {
-        // If detail is an array, join all messages
-        toast.error(
-          detail
-            .map(
-              (d) =>
-                (typeof d === "object" && d !== null && "msg" in d
-                  ? (d as { msg?: string }).msg
-                  : undefined) || JSON.stringify(d),
-            )
-            .join("; "),
-        );
-      } else {
-        toast.error(detail || "Failed to update cluster");
-      }
+      toast.error(getApiErrorMessage(err, "Failed to update cluster"));
     }
   };
 

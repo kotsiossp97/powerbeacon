@@ -35,6 +35,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import osIcons from "../misc/os-icons";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 interface DeviceCardProps {
   device: Device;
@@ -65,14 +66,7 @@ export const DeviceCard = ({
         response.data?.message || "Wake command sent successfully!",
       );
     } catch (err) {
-      const error = err as {
-        response?: { data?: { detail?: string; message?: string } };
-      };
-      toast.error(
-        error.response?.data?.detail ||
-          error.response?.data?.message ||
-          "Failed to wake device",
-      );
+      toast.error(getApiErrorMessage(err, "Failed to wake device"));
     } finally {
       setIsWaking(false);
     }

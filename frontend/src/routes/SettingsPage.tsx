@@ -32,6 +32,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useParams } from "react-router";
 import { toast } from "sonner";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 const settingsSections = [
   {
@@ -103,10 +104,7 @@ export const SettingsPage = () => {
         client_secret: "",
       });
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      setError(
-        apiError.response?.data?.detail || "Failed to load OIDC settings",
-      );
+      setError(getApiErrorMessage(err, "Failed to load OIDC settings"));
     } finally {
       setLoading(false);
     }
@@ -142,11 +140,7 @@ export const SettingsPage = () => {
       toast.success("Settings updated");
       await loadConfig();
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      setError(
-        apiError.response?.data?.detail ||
-          "Failed to update OIDC configuration",
-      );
+      setError(getApiErrorMessage(err, "Failed to update OIDC configuration"));
     } finally {
       setSaving(false);
     }

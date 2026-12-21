@@ -26,6 +26,7 @@ import type { Agent } from "@/types";
 import { AlertCircleIcon, Download, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 export const AgentsPage = () => {
   const { user } = useAuthStore();
@@ -55,8 +56,7 @@ export const AgentsPage = () => {
       setAgentToDelete(null);
       await loadAgents();
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      toast.error(apiError.response?.data?.detail || "Failed to delete agent");
+      toast.error(getApiErrorMessage(err, "Failed to delete agent"));
     } finally {
       setIsDeleting(false);
     }
@@ -69,8 +69,7 @@ export const AgentsPage = () => {
       const data = await agentsApi.getAll();
       setAgents(data);
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      setError(apiError.response?.data?.detail || "Failed to load agents");
+      setError(getApiErrorMessage(err, "Failed to load agents"));
     } finally {
       setIsRefreshing(false);
     }

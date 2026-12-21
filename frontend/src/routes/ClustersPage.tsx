@@ -18,6 +18,7 @@ import { Plus, RefreshCw, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 const ClustersPage = () => {
   const navigate = useNavigate();
@@ -54,8 +55,7 @@ const ClustersPage = () => {
       const data = await clustersApi.list();
       setClusters(data);
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      setError(apiError.response?.data?.detail || "Failed to load clusters");
+      setError(getApiErrorMessage(err, "Failed to load clusters"));
     }
   };
 
@@ -113,10 +113,7 @@ const ClustersPage = () => {
       toast.success("Cluster created successfully");
       refreshAll();
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      toast.error(
-        apiError.response?.data?.detail || "Failed to create cluster",
-      );
+      toast.error(getApiErrorMessage(err, "Failed to create cluster"));
     }
   };
 
@@ -137,10 +134,7 @@ const ClustersPage = () => {
       setEditingCluster(null);
       refreshAll();
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      toast.error(
-        apiError.response?.data?.detail || "Failed to update cluster",
-      );
+      toast.error(getApiErrorMessage(err, "Failed to update cluster"));
     }
   };
 
@@ -155,10 +149,7 @@ const ClustersPage = () => {
       setDeletingCluster(null);
       refreshAll();
     } catch (err) {
-      const apiError = err as { response?: { data?: { detail?: string } } };
-      toast.error(
-        apiError.response?.data?.detail || "Failed to delete cluster",
-      );
+      toast.error(getApiErrorMessage(err, "Failed to delete cluster"));
     }
   };
 

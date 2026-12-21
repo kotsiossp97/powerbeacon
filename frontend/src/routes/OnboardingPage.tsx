@@ -34,6 +34,7 @@ import OnboardingInstanceConfiguration, {
 } from "../components/onboarding/instance-configuration";
 import { Progress } from "../components/ui/progress";
 import { cn } from "../lib/utils";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 const steps = [
   {
@@ -215,9 +216,8 @@ export default function OnboardingPage() {
       // Redirect to main app
       navigate("/dashboard");
     } catch (err) {
-      const error = err as { response?: { data?: { detail?: string } } };
       console.error("Onboarding error:", err);
-      toast.error(error.response?.data?.detail || "Failed to create account");
+      toast.error(getApiErrorMessage(err, "Failed to create account"));
     } finally {
       setIsSubmitting(false);
     }

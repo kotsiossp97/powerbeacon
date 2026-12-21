@@ -43,7 +43,7 @@ class AgentRegistration(SQLModel):
     hostname: str
     ip: str
     port: int = 18080
-    os: str
+    os: AgentOS  # agents send Go's runtime.GOOS: linux, windows or darwin
     version: str
 
 
